@@ -342,7 +342,7 @@ class MultiComServer(BronkhorstServer):
                         print(f'dropping {com}')
                         self.mfclist.pop(com)
                     
-                    raise BronkhorstServerError(f"error polling on {com}: {e}")
+                    raise BronkhorstServerError(f"error polling on {com}. Check cable is connected")
                     
             df = pd.concat(dflist, axis=0, ignore_index=True)
             self.v.print(df,plevel=2)
@@ -364,11 +364,8 @@ class MultiComServer(BronkhorstServer):
                     logger.exception(e)
                     self.nerrors += 1
                     erroroccured = True
-                    if len(self.mfclist) > 1 and self.nerrors > 3:
-                        print(f'dropping {com}')
-                        self.mfclist.pop(com)
                     
-                    raise BronkhorstServerError(f"error getting addresses on {com}")
+                    raise BronkhorstServerError(f"error getting addresses on {com}. Check cable is connected")
                     
                 result += ' '
             print(result)
@@ -384,7 +381,10 @@ class MultiComServer(BronkhorstServer):
             return None
         mfc = self.mfclist[com]
         mfc.address = address
-        return mfc.strToMethod(message)
+        try:
+            return mfc.strToMethod(message)
+        except:
+            raise BronkhorstServerError(f'Error sending data to MFC on com {com}, address {address}, message: {message}.')
 
 def runMulti():
     com,port,host, acceptedHosts, debug, vlevel = getArgs()

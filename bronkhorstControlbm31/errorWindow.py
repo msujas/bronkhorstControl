@@ -15,6 +15,11 @@ class ErrorWindow(QtWidgets.QMainWindow):
 
     def write_show(self,text):
         self.textbox.setPlainText(f'{getdtstring()} {text}')
-        self.resize(300,200)
+        self.resize(400,200)
+        self.show()
+        self.activateWindow()
+    def append_show(self,text):
+        self.textbox.appendPlainText(f'{getdtstring()} {text}')
+        self.resize(400,200)
         self.show()
         self.activateWindow()

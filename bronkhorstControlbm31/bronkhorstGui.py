@@ -366,7 +366,7 @@ class Ui_MainWindow(QtWidgets.QMainWindow):
             try:
                 self.plotter.plotAllSingle(df)
             except IndexError as e:
-                self.errorwindow.write_show('plot error. Connection may have been lost to an MFC port')
+                self.errorwindow.append_show('plot error. Connection may have been lost to an MFC port')
                 raise e
 
         if self.firstconnect: 
@@ -386,7 +386,7 @@ class Ui_MainWindow(QtWidgets.QMainWindow):
         #print(pollstr)
         if pollstr.startswith('Error'):
             print(pollstr)
-            self.errorwindow.write_show(pollstr)
+            self.errorwindow.append_show(pollstr)
             self.stopConnect()
             self.disableWidgets()
             if self.retries > 0:
@@ -405,7 +405,7 @@ class Ui_MainWindow(QtWidgets.QMainWindow):
             logger.error(e)
             self.stopConnect()
             self.disableWidgets()
-            self.errorwindow.write_show(e)
+            self.errorwindow.append_show(e)
 
         if self.firstconnect:
             self.setMFCwidgets(True,df)
@@ -420,7 +420,7 @@ class Ui_MainWindow(QtWidgets.QMainWindow):
             print(e)
             self.stopConnect()
             self.disableWidgets()
-            self.errorwindow.write_show(e)
+            self.errorwindow.append_show(e)
         self.firstconnect = False
 
     def connectQt(self):
@@ -459,7 +459,7 @@ class Ui_MainWindow(QtWidgets.QMainWindow):
                 self.connectLoop()
                 self.retries -= 1
             else:
-                self.errorwindow.write_show(f'{message}. {self.host}:{self.port}.\nCheck server is open and host and port match')
+                self.errorwindow.append_show(f'{message}. {self.host}:{self.port}.\nCheck server is open and host and port match')
         else:
             logger.info(message)
             
