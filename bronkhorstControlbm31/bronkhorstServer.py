@@ -341,8 +341,8 @@ class MultiComServer(BronkhorstServer):
                     if len(self.mfclist) > 1 and self.nerrors > 3:
                         print(f'dropping {com}')
                         self.mfclist.pop(com)
-                    elif self.nerrors > 3:
-                        raise BronkhorstServerError(f"error on {com}: {e}")
+                    
+                    raise BronkhorstServerError(f"error polling on {com}: {e}")
                     
             df = pd.concat(dflist, axis=0, ignore_index=True)
             self.v.print(df,plevel=2)
@@ -367,8 +367,8 @@ class MultiComServer(BronkhorstServer):
                     if len(self.mfclist) > 1 and self.nerrors > 3:
                         print(f'dropping {com}')
                         self.mfclist.pop(com)
-                    elif self.nerrors > 3:
-                        raise e
+                    
+                    raise BronkhorstServerError(f"error getting addresses on {com}")
                     
                 result += ' '
             print(result)

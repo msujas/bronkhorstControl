@@ -363,7 +363,12 @@ class Ui_MainWindow(QtWidgets.QMainWindow):
             self.fsp = df['fSetpoint'].values
         
         if self.plot and self.running:
-            self.plotter.plotAllSingle(df)
+            try:
+                self.plotter.plotAllSingle(df)
+            except IndexError as e:
+                self.errorwindow.write_show('plot error. Connection may have been lost to an MFC port')
+                raise e
+
         if self.firstconnect: 
             self.retries = 3
         self.firstconnect = False
