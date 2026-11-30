@@ -355,6 +355,7 @@ class Ui_MainWindow(QtWidgets.QMainWindow):
             try:
                 self.headerstring = logMFCs(self.logfile,df,self.headerstring)
             except (FileExistsError, FileNotFoundError, PermissionError) as e:
+                print(f"can't access log file {self.logfile}")
                 logger.error(f"can't log. File error: {e}")
             self.tlog = time.time()
             self.fmeas = df['fMeasure'].values
