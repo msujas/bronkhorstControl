@@ -426,6 +426,7 @@ class Ui_MainWindow(QtWidgets.QMainWindow):
             if self.retries > 0:
                 print('retrying connect')
                 print(f'retries: {self.retries}')
+                time.sleep(2)
                 self.connectLoop()
                 self.retries -= 1
         else:
