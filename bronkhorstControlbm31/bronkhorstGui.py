@@ -439,6 +439,8 @@ class Ui_MainWindow(QtWidgets.QMainWindow):
                 time.sleep(3)
                 self.connectLoop()
                 self.retries -= 1
+            else:
+                self.errorwindow.write_show(message)
         else:
             logger.info(message)
             
