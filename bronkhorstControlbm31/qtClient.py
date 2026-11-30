@@ -3,6 +3,9 @@ from PyQt6.QtCore import QObject, QTimer, pyqtSignal, pyqtSlot
 from collections import deque
 
 DEBUG = False
+def dprint(*args,**kwargs):
+    if DEBUG:
+        print(*args,**kwargs)
 
 class Client_qt(QObject):
     line_received = pyqtSignal(str)
@@ -63,6 +66,7 @@ class Client_qt(QObject):
         if DEBUG:
             print(data)
         self._queue.append(data)
+        dprint(self._queue)
         self._send_next()
         #self.socket.write(data)
 

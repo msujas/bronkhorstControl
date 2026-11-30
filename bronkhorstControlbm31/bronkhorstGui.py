@@ -40,7 +40,7 @@ class Ui_MainWindow(QtWidgets.QMainWindow):
         self.centralwidget = QtWidgets.QWidget()
         self.centralwidget.setObjectName("centralwidget")
 
-        
+        self.retries = 3
         curpath = os.path.dirname(os.path.realpath(__file__))
         iconfile = f'{curpath}/images/drawing.ico'
         icon = QtGui.QIcon(iconfile)
@@ -292,6 +292,7 @@ class Ui_MainWindow(QtWidgets.QMainWindow):
             self.disableWidgets()
             return
         if self.firstconnect:
+            logger.info('connecting MFCs')
             self.initdf = df
             self.fmeas = df['fMeasure'].values
             self.fsp = df['fSetpoint'].values
@@ -351,13 +352,18 @@ class Ui_MainWindow(QtWidgets.QMainWindow):
         measDiff = np.max(np.abs(df['fMeasure'].values - self.fmeas))
         spChange = (df['fSetpoint'].values != self.fsp).any()
         if time.time() - self.tlog > 30 or measDiff > 0.2 or spChange:
-            self.headerstring = logMFCs(self.logfile,df,self.headerstring)
+            try:
+                self.headerstring = logMFCs(self.logfile,df,self.headerstring)
+            except (FileExistsError, FileNotFoundError, PermissionError) as e:
+                logger.error(f"can't log. File error: {e}")
             self.tlog = time.time()
             self.fmeas = df['fMeasure'].values
             self.fsp = df['fSetpoint'].values
         
         if self.plot and self.running:
             self.plotter.plotAllSingle(df)
+        if self.firstconnect: 
+            self.retries = 3
         self.firstconnect = False
 
     def setMFCwidgets(self, enabled, df:pd.DataFrame):
@@ -381,17 +387,14 @@ class Ui_MainWindow(QtWidgets.QMainWindow):
 
         if self.firstconnect:
             self.setMFCwidgets(True,df)
-
-        self.headerstring = logHeader(self.logfile, df)
+            self.headerstring = logHeader(self.logfile, df)
         self.fmeas = df['fMeasure'].values
         self.fsp = df['fSetpoint'].values
         self.v.print(df,plevel=2)
         self.updateMFCs(df)
         self.firstconnect = False
 
-    def connectQt(self):
-        self.tlog = 0
-        
+    def connectQt(self):        
         self.plot = self.plotBox.isChecked()
 
         self.host = self.hostInput.text()
@@ -417,7 +420,15 @@ class Ui_MainWindow(QtWidgets.QMainWindow):
             print('stopping')
             self.stopConnect()
             self.disableWidgets()
+            logger.error(message)
             logger.info('client disconnected')
+            print('retrying connect')
+            if self.retries > 0:
+                self.connectLoop()
+                self.retries -= 1
+        else:
+            logger.info(message)
+            
 
     
     def stopConnect(self):
