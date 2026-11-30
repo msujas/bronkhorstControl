@@ -17,3 +17,4 @@ class ErrorWindow(QtWidgets.QMainWindow):
         self.textbox.setPlainText(f'{getdtstring()} {text}')
         self.resize(300,200)
         self.show()
+        self.activateWindow()
