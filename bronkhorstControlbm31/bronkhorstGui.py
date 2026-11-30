@@ -440,7 +440,7 @@ class Ui_MainWindow(QtWidgets.QMainWindow):
                 self.connectLoop()
                 self.retries -= 1
             else:
-                self.errorwindow.write_show(message)
+                self.errorwindow.write_show(f'{message}. {self.host}:{self.port}.\nCheck server is open and host and port match')
         else:
             logger.info(message)
             
