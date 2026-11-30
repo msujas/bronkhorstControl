@@ -9,6 +9,7 @@ import logging
 import numpy as np
 import time
 from .verbose import Verbose
+from datetime import datetime
 
 homedir = pathlib.Path.home()
 fulllogdir = f'{homedir}/{logdir}'
@@ -20,6 +21,10 @@ def connect(host=HOST, port=PORT):
     s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
     s.connect((host,port))
     return s
+
+def getdtstring():
+    dt = datetime.fromtimestamp(time.time())
+    return f'{dt.year:04d}{dt.month:02d}{dt.day:02d}_{dt.hour:02d}:{dt.minute:02d}:{dt.second:02d}'
 
 mfctypes = {'fMeasure': float, 'address':np.uint8, 'fSetpoint':float, 'Setpoint_pct':float, 'Measure_pct':float, 
                       'Valve output': float, 'Fluidset index': np.uint8,  'Control mode':np.uint8, 'Setpoint slope': int}

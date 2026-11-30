@@ -219,6 +219,7 @@ class Ui_MainWindow(QtWidgets.QMainWindow):
             self.stopConnect()
         logger.info('mfcgui closed normally')
         super().closeEvent(event)
+        self.errorwindow.close()
         event.accept()
     def closefromthread(self):
         logging.error('mfcgui error in thread')
