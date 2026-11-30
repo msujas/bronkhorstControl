@@ -328,7 +328,9 @@ class MultiComServer(BronkhorstServer):
                 try:
                     dflist.append(self.mfclist[com].pollAll())
                 except Exception as e: #probably port not found error, or value error
+                    print(f'error on {com}')
                     print(e)
+                    logger.error(f'error on {com}')
                     logger.exception(e)
                     self.nerrors += 1
                     erroroccured = True
@@ -352,7 +354,9 @@ class MultiComServer(BronkhorstServer):
                 try:
                     result += self.mfclist[com].getAddresses()
                 except Exception as e:
+                    print(f'error on {com}')
                     print(e)
+                    logger.error(f'error on {com}')
                     logger.exception(e)
                     self.nerrors += 1
                     erroroccured = True
