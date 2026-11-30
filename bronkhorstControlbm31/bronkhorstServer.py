@@ -330,6 +330,7 @@ class MultiComServer(BronkhorstServer):
             result = ''
             for com in self.mfclist:
                 result += self.mfclist[com].getAddresses()
+                result += ' '
             print(result)
             return result
                 
