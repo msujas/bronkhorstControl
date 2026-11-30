@@ -19,6 +19,9 @@ HOST = 'localhost'
 PORT = 61245
 com = 'COM1'
 
+class BronkhorstServerError(Exception):
+    pass
+
 def getIP():
     p = subprocess.run('ipconfig',capture_output=True,text=True)
     ipLine = [l for l in p.stdout.split('\n') if 'IPv4 Address' in l][0]
@@ -207,7 +210,8 @@ class BronkhorstServer():
                     except Exception as e:
                         logger.exception(e)
                         print(e)
-                        closeConnection()
+                        data.outb += f'Error: {e}!'.encode()
+                        #closeConnection()
                 
             else:
                 logger.debug(f'no data received from {data.addr}')
@@ -338,7 +342,7 @@ class MultiComServer(BronkhorstServer):
                         print(f'dropping {com}')
                         self.mfclist.pop(com)
                     elif self.nerrors > 3:
-                        raise e
+                        raise BronkhorstServerError(f"error on {com}: {e}")
                     
             df = pd.concat(dflist, axis=0, ignore_index=True)
             self.v.print(df,plevel=2)

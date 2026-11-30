@@ -379,6 +379,19 @@ class Ui_MainWindow(QtWidgets.QMainWindow):
 
     def updateQ(self, pollstr:str):
         #print(pollstr)
+        if pollstr.startswith('Error'):
+            print(pollstr)
+            self.errorwindow.write_show(pollstr)
+            self.stopConnect()
+            self.disableWidgets()
+            if self.retries > 0:
+                print('retrying connection')
+                print(f'retries: {self.retries}')
+                QtCore.QThread.msleep(3000)
+                self.connectLoop()
+                self.retries -= 1
+            return
+
         try:
             df = MFCclient.pollAlldecode(pollstr)
         except Exception as e:
@@ -437,7 +450,7 @@ class Ui_MainWindow(QtWidgets.QMainWindow):
             if self.retries > 0:
                 print('retrying connect')
                 print(f'retries: {self.retries}')
-                time.sleep(3)
+                QtCore.QThread.msleep(3000)
                 self.connectLoop()
                 self.retries -= 1
             else:
