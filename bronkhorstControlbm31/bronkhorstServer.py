@@ -328,7 +328,9 @@ class MultiComServer(BronkhorstServer):
 
         elif 'getAddresses' in message:
             for com in self.mfclist:
-                return self.mfclist[com].getAddresses()
+                result = self.mfclist[com].getAddresses()
+                print(result)
+                return result
                 
         if len(self.mfclist) == 1 and com is None:
             com = list(self.mfclist.keys())[0]

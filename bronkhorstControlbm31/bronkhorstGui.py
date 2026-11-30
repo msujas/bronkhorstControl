@@ -182,7 +182,6 @@ class Ui_MainWindow(QtWidgets.QMainWindow):
             self.v.print(f"couldn't connect to bronkhorstServer at {self.host}:{self.port}")
             return
         self.plotBox.setChecked(False)
-        self.connectMFCs()
         self.disableWidgets()
         self.plotBox.setChecked(plot)
         self.running = False
@@ -395,7 +394,7 @@ class Ui_MainWindow(QtWidgets.QMainWindow):
         self.updateMFCs(df)
         self.firstconnect = False
 
-    def connectQt(self):        
+    def connectQt(self):
         self.plot = self.plotBox.isChecked()
 
         self.host = self.hostInput.text()
