@@ -257,7 +257,7 @@ class MFC():
                      'readParams_allAddsPars':self.readParams_allAddsPars,'testMessage':self.testMessage,
                      'readSlope': self.readSlope, 'writeSlope':self.writeSlope, 'writeSP_slope':self.writeSP_Slope,
                      'readMaxCapacity':self.readMaxCapacity, 'writePID':self.writePID, 'getCOM':self.getCOM}
-        if not method in methodDct:
+        if not methodName in methodDct:
             return f"invalid method: {method}"
         method = methodDct[methodName]
         val = method(*args)

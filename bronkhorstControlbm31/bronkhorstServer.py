@@ -379,7 +379,9 @@ class MultiComServer(BronkhorstServer):
         mfc.address = address
         try:
             return mfc.strToMethod(message)
-        except:
+        except Exception as e:
+            logger.exception(e)
+            print(e)
             raise BronkhorstServerError(f'Error sending data to MFC on com {com}, address {address}, message: {message}.')
 
 def runMulti():
