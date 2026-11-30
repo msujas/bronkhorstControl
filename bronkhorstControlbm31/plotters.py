@@ -220,6 +220,7 @@ class Plotter():
         self.log = log
         self.logInterval = logInterval
         self.fig, self.ax = plt.subplots(2,2)
+        self.fig.canvas.manager.set_window_title('MFC plotter')
         plt.ion()
         self.measureFlow = {}
         self.measureValve = {}
