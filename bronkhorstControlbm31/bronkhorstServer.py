@@ -198,11 +198,16 @@ class BronkhorstServer():
                         data.outb += bytes(fullmessage,encoding='utf-8')
                     except (ValueError, KeyError):
                         data.outb += f'invalid message: {bmessage!r}!'.encode()
-                    except ConnectionResetError:
+                    except ConnectionResetError as e:
                         print(f'connection lost with client: {data.addr}')
                         data.outb = b''
+                        logger.exception(e)
                         closeConnection()
                         return
+                    except Exception as e:
+                        logger.exception(e)
+                        print(e)
+                        closeConnection()
                 
             else:
                 logger.debug(f'no data received from {data.addr}')
@@ -307,6 +312,7 @@ class MultiComServer(BronkhorstServer):
         self.mfcmains = {}
         for com in coms:
             self.mfclist[com] = MFC(0,startMfc(com),vlevel)
+        self.nerrors = 0
     
     def processMessage(self, message:str):
         msplit = message.split(';')
@@ -315,23 +321,51 @@ class MultiComServer(BronkhorstServer):
             com = msplit[1]
         else:
             com=None
-
+        erroroccured = False
         if 'pollAll' in message:
             dflist:list[pd.DataFrame] = []
             for com in self.mfclist:
-                dflist.append(self.mfclist[com].pollAll())
+                try:
+                    dflist.append(self.mfclist[com].pollAll())
+                except Exception as e: #probably port not found error, or value error
+                    print(e)
+                    logger.exception(e)
+                    self.nerrors += 1
+                    erroroccured = True
+                    if len(self.mfclist) > 1 and self.nerrors > 3:
+                        print(f'dropping {com}')
+                        self.mfclist.pop(com)
+                    elif self.nerrors > 3:
+                        raise e
+                    
             df = pd.concat(dflist, axis=0, ignore_index=True)
             self.v.print(df,plevel=2)
             dfstring = dftostring(df)
             self.v.print(dfstring,plevel=2)
+            if not erroroccured:
+                self.nerrors = 0
             return f'{dfstring}'
 
         elif 'getAddresses' in message:
             result = ''
             for com in self.mfclist:
-                result += self.mfclist[com].getAddresses()
+                try:
+                    result += self.mfclist[com].getAddresses()
+                except Exception as e:
+                    print(e)
+                    logger.exception(e)
+                    self.nerrors += 1
+                    erroroccured = True
+                    if len(self.mfclist) > 1 and self.nerrors > 3:
+                        print(f'dropping {com}')
+                        self.mfclist.pop(com)
+                    elif self.nerrors > 3:
+                        raise e
+                    
                 result += ' '
             print(result)
+            if not erroroccured:
+                self.nerrors = 0
             return result
                 
         if len(self.mfclist) == 1 and com is None:
