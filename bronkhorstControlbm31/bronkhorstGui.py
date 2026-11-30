@@ -422,8 +422,10 @@ class Ui_MainWindow(QtWidgets.QMainWindow):
             self.disableWidgets()
             logger.error(message)
             logger.info('client disconnected')
-            print('retrying connect')
+            
             if self.retries > 0:
+                print('retrying connect')
+                print(f'retries: {self.retries}')
                 self.connectLoop()
                 self.retries -= 1
         else:
