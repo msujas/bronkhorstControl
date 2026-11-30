@@ -14,6 +14,7 @@ import numpy as np
 from .qtClient import Client_qt
 from functools import partial
 from .verbose import Verbose
+from .errorWindow import ErrorWindow
 
 if platform.system() == 'Windows':
 	import ctypes
@@ -39,7 +40,7 @@ class Ui_MainWindow(QtWidgets.QMainWindow):
         self.setWindowTitle('Bronkhorst GUI')
         self.centralwidget = QtWidgets.QWidget()
         self.centralwidget.setObjectName("centralwidget")
-
+        self.errorwindow = ErrorWindow()
         self.retries = 3
         curpath = os.path.dirname(os.path.realpath(__file__))
         iconfile = f'{curpath}/images/drawing.ico'
@@ -384,6 +385,8 @@ class Ui_MainWindow(QtWidgets.QMainWindow):
             print(e)
             logger.error(e)
             self.stopConnect()
+            self.disableWidgets()
+            self.errorwindow.write_show(e)
 
         if self.firstconnect:
             self.setMFCwidgets(True,df)
@@ -391,7 +394,14 @@ class Ui_MainWindow(QtWidgets.QMainWindow):
         self.fmeas = df['fMeasure'].values
         self.fsp = df['fSetpoint'].values
         self.v.print(df,plevel=2)
-        self.updateMFCs(df)
+        try:
+            self.updateMFCs(df)
+        except Exception as e:
+            logger.exception(e)
+            print(e)
+            self.stopConnect()
+            self.disableWidgets()
+            self.errorwindow.write_show(e)
         self.firstconnect = False
 
     def connectQt(self):
@@ -426,7 +436,7 @@ class Ui_MainWindow(QtWidgets.QMainWindow):
             if self.retries > 0:
                 print('retrying connect')
                 print(f'retries: {self.retries}')
-                time.sleep(2)
+                time.sleep(3)
                 self.connectLoop()
                 self.retries -= 1
         else:
