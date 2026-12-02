@@ -130,5 +130,5 @@ class Client_qt(QObject):
         message = f"Error: {self.socket.errorString()}"
         print(message)
         self.status_changed.emit(message)
-        if self.doconnect and self.socket.state == QAbstractSocket.SocketState.UnconnectedState:
+        if self.doconnect and self.socket.state() == QAbstractSocket.SocketState.UnconnectedState:
             self.reconnect_timer.start()

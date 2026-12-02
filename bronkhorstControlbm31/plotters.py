@@ -210,7 +210,7 @@ def plotValvesBar(df, ax):
 
 
 class Plotter():
-    def __init__(self,host=HOST, port = PORT,waittime = 1, connid = f'{socket.gethostname()}allPlot',xlim = 60, 
+    def __init__(self,host=HOST, port = PORT,waittime = 0.1, connid = f'{socket.gethostname()}allPlot',xlim = 60, 
                  log = True, logInterval = 20, initDF = pd.DataFrame()):
         self.host = host
         self.port = port

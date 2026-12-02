@@ -406,6 +406,7 @@ class Ui_MainWindow(QtWidgets.QMainWindow):
             self.stopConnect()
             self.disableWidgets()
             self.errorwindow.append_show(e)
+            return
 
         if self.firstconnect:
             self.setMFCwidgets(True,df)
