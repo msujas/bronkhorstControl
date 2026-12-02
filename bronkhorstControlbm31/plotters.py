@@ -245,12 +245,13 @@ class Plotter():
         self.measplots:dict[int,list[Line2D]] = {}
         self.valveplots:dict[int,list[Line2D]] = {}
         self.timelist = np.array([time.time()])
+        usertags = df['User tag'].to_list()
         for i in df.index.values:
             self.fmeasdct[i] = [df.loc[i]['fMeasure']]
             self.fsetdct[i] = [df.loc[i]['fSetpoint']]
             self.valvedct[i] = [df.loc[i]['Valve output']]
-            self.measplots[i] = self.ax[0,0].plot(self.timelist - self.timelist[-1], self.fmeasdct[i],'o-')
-            self.valveplots[i] = self.ax[1,0].plot(self.timelist - self.timelist[-1], self.valvedct[i],'o-')
+            self.measplots[i] = self.ax[0,0].plot(self.timelist - self.timelist[-1], self.fmeasdct[i],'o-', label = usertags[i])
+            self.valveplots[i] = self.ax[1,0].plot(self.timelist - self.timelist[-1], self.valvedct[i],'o-', label = usertags[i])
         self.measbarplot:BarContainer = self.ax[0,1].bar(df['User tag'].values, df['fMeasure'].values)
         self.spbarplot:BarContainer = self.ax[1,1].bar(df['User tag'].values, df['fSetpoint'].values)
         self.ax[0,1].bar_label(self.measbarplot, fmt = '%.3f')
@@ -262,6 +263,8 @@ class Plotter():
         
         plt.subplots_adjust(top = 0.95, bottom = 0.07, right = 0.99, left = 0.1, 
             hspace = 0.2, wspace = 0.2)
+        self.ax[0,0].legend()
+        self.ax[1,0].legend()
         plt.pause(0.01)
 
     def updatePlot(self,df:pd.DataFrame):
@@ -271,7 +274,8 @@ class Plotter():
         if self.timelist[-1] - self.timelist[0] > self.xlim*60:
             pop1st = True
             self.timelist.pop(0)
-
+        usertags = df['User tag'].to_list()
+         
         for i in df.index.values:
             self.fmeasdct[i].append(df.loc[i]['fMeasure'])
             self.fsetdct[i].append(df.loc[i]['fSetpoint'])
@@ -282,9 +286,11 @@ class Plotter():
                 self.valvedct[i].pop(0)
             self.measplots[i][0].set_xdata(self.timelist - self.timelist[-1])
             self.measplots[i][0].set_ydata(self.fmeasdct[i])
+            self.measplots[i][0].set_label(usertags[i])
 
             self.valveplots[i][0].set_xdata(self.timelist - self.timelist[-1])
             self.valveplots[i][0].set_ydata(self.valvedct[i])
+            self.valveplots[i][0].set_label(usertags[i])
 
         for rect,h in zip(self.measbarplot, df['fMeasure'].values):
             rect.set_height(h)
@@ -295,9 +301,11 @@ class Plotter():
 
         self.ax[0,0].relim()
         self.ax[0,0].autoscale_view()
+        self.ax[0,0].legend()
 
         self.ax[1,0].relim()
         self.ax[1,0].autoscale_view()
+        self.ax[1,0].legend()
 
         self.ax[0,1].relim()
         self.ax[0,1].autoscale_view()
