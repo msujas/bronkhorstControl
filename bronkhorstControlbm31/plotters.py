@@ -9,7 +9,10 @@ import numpy as np
 import matplotlib
 from matplotlib.widgets import CheckButtons
 import pandas as pd
+from matplotlib.container import BarContainer
+from matplotlib.lines import Line2D
 matplotlib.rcParams.update({'font.size':12})
+matplotlib.rcParams['figure.raise_window'] = False
 
 homedir = pathlib.Path.home()
 fulllogdir = f'{homedir}/{logdir}'
@@ -211,7 +214,7 @@ def plotValvesBar(df, ax):
 
 class Plotter():
     def __init__(self,host=HOST, port = PORT,waittime = 0.1, connid = f'{socket.gethostname()}allPlot',xlim = 60, 
-                 log = True, logInterval = 20, initDF = pd.DataFrame()):
+                 log = True, logInterval = 20):
         self.host = host
         self.port = port
         self.waittime = waittime
@@ -228,77 +231,90 @@ class Plotter():
         
         self.logfile = getLogFile(self.host,self.port)
         self.tlog = 0
-        if not len(initDF.columns):
-            self.mfcclient = MFCclient(1,self.host,self.port, connid=self.connid)
-            df = self.mfcclient.pollAll()
-        else:
-            df = initDF
-        self.fmeas = df['fMeasure'].values
-        self.fsp = df['fSetpoint'].values
-        if self.log:
-            self.headerString = logHeader(self.logfile,df)
+
         axes = plt.axes([0.001, 0.0001, 0.08, 0.05])
         axes.axis('off')
-        self.radiobutton = CheckButtons(axes, ['reset axes'],[False])
-        for i in df.index.values:
-            self.measureFlow[i] = []
-            self.measureValve[i] = []
+
+
         self.fig.show()
-    def plotAll(self):
-        eventlogfile = f'{homedir}/{logdir}/mfcPlotAll.log'
-        logging.basicConfig(filename=eventlogfile, level = logging.INFO, format = '%(asctime)s %(levelname)-8s %(message)s',
-                            datefmt = '%Y/%m/%d_%H:%M:%S')
-        logger.info('mfcPlotAll started')
+
+    def firstplot(self,df:pd.DataFrame):
+        self.fmeasdct:dict[int,list] = {}
+        self.fsetdct:dict[int,list] = {}
+        self.valvedct:dict[int,list] = {}
+        self.measplots:dict[int,list[Line2D]] = {}
+        self.valveplots:dict[int,list[Line2D]] = {}
+        self.timelist = np.array([time.time()])
+        for i in df.index.values:
+            self.fmeasdct[i] = [df.loc[i]['fMeasure']]
+            self.fsetdct[i] = [df.loc[i]['fSetpoint']]
+            self.valvedct[i] = [df.loc[i]['Valve output']]
+            self.measplots[i] = self.ax[0,0].plot(self.timelist - self.timelist[-1], self.fmeasdct[i],'o-')
+            self.valveplots[i] = self.ax[1,0].plot(self.timelist - self.timelist[-1], self.valvedct[i],'o-')
+        self.measbarplot:BarContainer = self.ax[0,1].bar(df['User tag'].values, df['fMeasure'].values)
+        self.spbarplot:BarContainer = self.ax[1,1].bar(df['User tag'].values, df['fSetpoint'].values)
+        self.ax[0,1].bar_label(self.measbarplot, fmt = '%.3f')
+        self.ax[1,1].bar_label(self.spbarplot, fmt = '%.3f')
+        self.ax[1,0].set_xlabel('time - current time (s)')
+        self.ax[0,0].set_ylabel('MFC/BPR measure')
+        self.ax[1,0].set_ylabel('valve output (%)')
+        self.ax[1,1].set_ylabel('MFC/BPR setpoint')
         
-        while True:
-            try:
-                df = self.mfcclient.pollAll()
-                self.plotAllSingle(df)
-                plt.pause(self.waittime)
-                
-            except KeyboardInterrupt:
-                logger.info('keyboard interrupt')
-                plt.close(self.fig)
-                return
-            except AttributeError as e:
-                logger.error(f'{e}, possible keyboard interrupt during connection')
-                return
-            except OSError as e:
-                message = f'{e}.\nbronkhorstServer is probably not open, or host or port settings are incorrect'
-                print(message)
-                logger.error(message)
-                return
-            except ConnectionResetError as e:
-                message = f'{e}.\nbronkhorstServer likely closed while running'
-                logger.error(message)
-                print(message)
-                return
-            except np.core._exceptions._UFuncNoLoopError as e:
-                logger.warning(e)
-                continue
-            except Exception as e:
-                logger.exception(e)
-                raise e
-    def plotAllSingle(self,df):
-        self.tlist.append(time.time())
-        self.resetAxes = self.radiobutton.get_status()[0]
-
-        barPlotSingle(df,self.ax[0,1], self.ax[1,1], title1=True)
-
-        timePlotSingle(df,self.ax[0,0],self.measureFlow,self.tlist,self.xlim, xlabel=True, resetAxes=self.resetAxes)
-        measDiff = np.max(np.abs(df['fMeasure'].values - self.fmeas))
-        spchange = (df['fSetpoint'].values != self.fsp).any()
-        if self.log and (time.time() - self.tlog > self.logInterval or measDiff > 0.2 or spchange):
-            self.headerString = logMFCs(self.logfile, df, self.headerString)
-            self.tlog = time.time()
-            self.fmeas = df['fMeasure'].values
-            self.fsp = df['fSetpoint'].values
-
-        timePlotSingle(df,self.ax[1,0], self.measureValve, self.tlist, self.xlim, colName='Valve output', ylabel='MFC/BPR valve output',
-                        title=False, resetAxes=self.resetAxes)
-
         plt.subplots_adjust(top = 0.95, bottom = 0.07, right = 0.99, left = 0.1, 
             hspace = 0.2, wspace = 0.2)
+        plt.pause(0.01)
+
+    def updatePlot(self,df:pd.DataFrame):
+
+        self.timelist = np.append(self.timelist,time.time())
+        pop1st = False
+        if self.timelist[-1] - self.timelist[0] > self.xlim*60:
+            pop1st = True
+            self.timelist.pop(0)
+
+        for i in df.index.values:
+            self.fmeasdct[i].append(df.loc[i]['fMeasure'])
+            self.fsetdct[i].append(df.loc[i]['fSetpoint'])
+            self.valvedct[i].append(df.loc[i]['Valve output'])
+            if pop1st:
+                self.fmeasdct[i].pop(0)
+                self.fsetdct[i].pop(0)
+                self.valvedct[i].pop(0)
+            self.measplots[i][0].set_xdata(self.timelist - self.timelist[-1])
+            self.measplots[i][0].set_ydata(self.fmeasdct[i])
+
+            self.valveplots[i][0].set_xdata(self.timelist - self.timelist[-1])
+            self.valveplots[i][0].set_ydata(self.valvedct[i])
+
+        for rect,h in zip(self.measbarplot, df['fMeasure'].values):
+            rect.set_height(h)
+
+        for rect,h in zip(self.spbarplot, df['fSetpoint'].values):
+            rect.set_height(h)
+
+
+        self.ax[0,0].relim()
+        self.ax[0,0].autoscale_view()
+
+        self.ax[1,0].relim()
+        self.ax[1,0].autoscale_view()
+
+        self.ax[0,1].relim()
+        self.ax[0,1].autoscale_view()
+        self.ax[1,1].relim()
+        self.ax[1,1].autoscale_view()
+
+        self.ax[0,1].set_xticks(range(len(self.measbarplot)), df['User tag'].values)
+        self.ax[1,1].set_xticks(range(len(self.spbarplot)), df['User tag'].values)
+        
+
+        dt = datetime.fromtimestamp(self.timelist[-1])
+        dtstring = f'{dt.year:04d}/{dt.month:02d}/{dt.day:02d} {dt.hour:02d}:{dt.minute:02d}:{dt.second:02d}'
+        self.ax[0,0].set_title(f'measure, tscale: {self.xlim} minutes. Updated: {dtstring}')
+        plt.pause(0.01)
+              
+
+
 
 import matplotlib.dates as mdates
 
@@ -343,4 +359,9 @@ def plotAll(host = HOST, port = PORT, connid = f'{socket.gethostname()}allPlot',
     host,port,connid,waittime, xlim, log, logInterval = getArgs(host=host,port=port,connid=connid, waitTime=waittime,plotTime=xlim, 
                                                                 log = log, logInterval=logInterval)
     plotter = Plotter(host=host, port = port,waittime = waittime, connid = connid,xlim = xlim, log = log, logInterval = logInterval)
-    plotter.plotAll()
+    mfcclient = MFCclient(1, host,port)
+    df  = mfcclient.pollAll()
+    plotter.firstplot(df)
+    while True:
+        df = mfcclient.pollAll()
+        plotter.updatePlot(df)

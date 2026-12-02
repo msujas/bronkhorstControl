@@ -29,7 +29,6 @@ logger = logging.getLogger()
 fulllogdir = f'{homedir}/{logdir}'
 os.makedirs(fulllogdir,exist_ok=True)
 
-
 class Ui_MainWindow(QtWidgets.QMainWindow):
     def setupUi(self):
         eventlogfile = f'{homedir}/{logdir}/mfcgui.log'
@@ -91,6 +90,7 @@ class Ui_MainWindow(QtWidgets.QMainWindow):
         self.plot = self.plotBox.isChecked()
         if self.plot and self.running:
             self.plotter = Plotter(host = self.host, port = self.port, log = False)
+            self.firstplot = True
         elif not self.plot:
             plt.close()
 
@@ -286,8 +286,6 @@ class Ui_MainWindow(QtWidgets.QMainWindow):
             self.originalSetpoints[i] = -1
             self.originalSlopes[i] = -1
     def updateMFCs(self,df:pd.DataFrame):
-
-
         if len(df.columns) == 0:
             self.stopConnect()
             self.disableWidgets()
@@ -303,7 +301,7 @@ class Ui_MainWindow(QtWidgets.QMainWindow):
             self.plot = self.plotBox.isChecked()
 
             self.plotSetup()
-
+            
             self.setMFCwidgets(True,df)
         checkValue = self.runningIndicator.isChecked()
         self.runningIndicator.setChecked(not checkValue)
@@ -364,7 +362,12 @@ class Ui_MainWindow(QtWidgets.QMainWindow):
         
         if self.plot and self.running:
             try:
-                self.plotter.plotAllSingle(df)
+                #self.plotter.plotAllSingle(df)
+                if self.firstplot:
+                    self.plotter.firstplot(df)
+                    self.firstplot = False
+                else:
+                    self.plotter.updatePlot(df)
             except IndexError as e:
                 self.errorwindow.append_show('plot error. Connection may have been lost to an MFC port')
                 raise e
