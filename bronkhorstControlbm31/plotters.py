@@ -239,7 +239,6 @@ class Plotter():
 
     def firstplot(self,df:pd.DataFrame):
         self.fmeasdct:dict[int,list] = {}
-        self.fsetdct:dict[int,list] = {}
         self.valvedct:dict[int,list] = {}
         self.measplots:dict[int,list[Line2D]] = {}
         self.valveplots:dict[int,list[Line2D]] = {}
@@ -247,7 +246,6 @@ class Plotter():
         usertags = df['User tag'].to_list()
         for i in df.index.values:
             self.fmeasdct[i] = [df.loc[i]['fMeasure']]
-            self.fsetdct[i] = [df.loc[i]['fSetpoint']]
             self.valvedct[i] = [df.loc[i]['Valve output']]
             self.measplots[i] = self.ax[0,0].plot(self.timelist - self.timelist[-1], self.fmeasdct[i],'o-', label = usertags[i])
             self.valveplots[i] = self.ax[1,0].plot(self.timelist - self.timelist[-1], self.valvedct[i],'o-', label = usertags[i])
@@ -278,11 +276,9 @@ class Plotter():
          
         for i in df.index.values:
             self.fmeasdct[i].append(df.loc[i]['fMeasure'])
-            self.fsetdct[i].append(df.loc[i]['fSetpoint'])
             self.valvedct[i].append(df.loc[i]['Valve output'])
             if pop1st:
                 self.fmeasdct[i].pop(0)
-                self.fsetdct[i].pop(0)
                 self.valvedct[i].pop(0)
             self.measplots[i][0].set_xdata(self.timelist - self.timelist[-1])
             self.measplots[i][0].set_ydata(self.fmeasdct[i])
