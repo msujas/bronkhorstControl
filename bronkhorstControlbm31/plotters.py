@@ -268,16 +268,16 @@ class Plotter():
     def updatePlot(self,df:pd.DataFrame):
 
         self.timelist = np.append(self.timelist,time.time())
-        pop1st = False
-        if self.timelist[-1] - self.timelist[0] > self.xlim_mins*60:
-            pop1st = True
+        popcount = 0
+        while self.timelist[-1] - self.timelist[0] > self.xlim_mins*60:
+            popcount += 1
             self.timelist = np.delete(self.timelist,0)
         usertags = df['User tag'].to_list()
          
         for i in df.index.values:
             self.fmeasdct[i].append(df.loc[i]['fMeasure'])
             self.valvedct[i].append(df.loc[i]['Valve output'])
-            if pop1st:
+            for n in range(popcount):
                 self.fmeasdct[i].pop(0)
                 self.valvedct[i].pop(0)
             self.measplots[i][0].set_xdata(self.timelist - self.timelist[-1])
