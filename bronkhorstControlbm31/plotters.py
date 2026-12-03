@@ -11,6 +11,10 @@ from matplotlib.widgets import CheckButtons
 import pandas as pd
 from matplotlib.container import BarContainer
 from matplotlib.lines import Line2D
+from matplotlib.axis import Axis
+from matplotlib.axes import Axes
+from matplotlib.figure import Figure
+
 matplotlib.rcParams.update({'font.size':12})
 matplotlib.rcParams['figure.raise_window'] = False
 
@@ -211,15 +215,14 @@ def plotValvesBar(df, ax):
     ax.bar_label(p1, fmt = '%.2f')
     ax.set_ylabel('MFC/BPR Measure')
 
-
 class Plotter():
-    def __init__(self,host=HOST, port = PORT,waittime = 0.01, connid = f'{socket.gethostname()}allPlot',xlim = 60, 
+    def __init__(self,host=HOST, port = PORT,waittime = 0.01, connid = f'{socket.gethostname()}allPlot',xlim_mins = 60, 
                  log = True, logInterval = 20):
         self.host = host
         self.port = port
         self.waittime = waittime
         self.connid = connid
-        self.xlim = xlim
+        self.xlim_mins = xlim_mins
         self.log = log
         self.logInterval = logInterval
         self.fig, self.ax = plt.subplots(2,2)
@@ -250,8 +253,8 @@ class Plotter():
             self.valveplots[i] = self.ax[1,0].plot(self.timelist - self.timelist[-1], self.valvedct[i],'o-', label = usertags[i])
         self.measbarplot:BarContainer = self.ax[0,1].bar(df['User tag'].values, df['fMeasure'].values)
         self.spbarplot:BarContainer = self.ax[1,1].bar(df['User tag'].values, df['fSetpoint'].values)
-        self.ax[0,1].bar_label(self.measbarplot, fmt = '%.3f')
-        self.ax[1,1].bar_label(self.spbarplot, fmt = '%.3f')
+        self.barlabels1 = self.ax[0,1].bar_label(self.measbarplot, fmt = '%.3f')
+        self.barlabels2 = self.ax[1,1].bar_label(self.spbarplot, fmt = '%.3f')
         self.ax[1,0].set_xlabel('time - current time (s)')
         self.ax[0,0].set_ylabel('MFC/BPR measure')
         self.ax[1,0].set_ylabel('valve output (%)')
@@ -268,9 +271,9 @@ class Plotter():
 
         self.timelist = np.append(self.timelist,time.time())
         pop1st = False
-        if self.timelist[-1] - self.timelist[0] > self.xlim*60:
+        if self.timelist[-1] - self.timelist[0] > self.xlim_mins*60:
             pop1st = True
-            self.timelist.pop(0)
+            self.timelist = np.delete(self.timelist,0)
         usertags = df['User tag'].to_list()
          
         for i in df.index.values:
@@ -289,12 +292,14 @@ class Plotter():
             self.valveplots[i][0].set_ydata(self.valvedct[i])
             self.valveplots[i][0].set_label(usertags[i])
 
-        for rect,h in zip(self.measbarplot, df['fMeasure'].values):
+        for rect,h, label in zip(self.measbarplot, df['fMeasure'].values, self.barlabels1):
             rect.set_height(h)
-
-        for rect,h in zip(self.spbarplot, df['fSetpoint'].values):
+            label.set_text(f'{h:.3f}')
+            label.xy = (rect.get_x() + rect.get_width()/2, rect.get_y() +h)
+        for rect,h, label in zip(self.spbarplot, df['fSetpoint'].values, self.barlabels2):
             rect.set_height(h)
-
+            label.set_text(f'{h:.3f}')
+            label.xy = (rect.get_x() + rect.get_width()/2, rect.get_y() +h)
 
         self.ax[0,0].relim()
         self.ax[0,0].autoscale_view()
@@ -315,7 +320,8 @@ class Plotter():
 
         dt = datetime.fromtimestamp(self.timelist[-1])
         dtstring = f'{dt.year:04d}/{dt.month:02d}/{dt.day:02d} {dt.hour:02d}:{dt.minute:02d}:{dt.second:02d}'
-        self.ax[0,0].set_title(f'measure, tscale: {self.xlim} minutes. Updated: {dtstring}')
+        self.ax[0,0].set_title(f'measure, tscale: {self.xlim_mins} minutes. Updated: {dtstring}')
+
         plt.pause(self.waittime)
               
 
@@ -363,7 +369,7 @@ def plotAll(host = HOST, port = PORT, connid = f'{socket.gethostname()}allPlot',
             logInterval = 5, waittime = 0.5):
     host,port,connid,waittime, xlim, log, logInterval = getArgs(host=host,port=port,connid=connid, waitTime=waittime,plotTime=xlim, 
                                                                 log = log, logInterval=logInterval)
-    plotter = Plotter(host=host, port = port,waittime = waittime, connid = connid,xlim = xlim, log = log, logInterval = logInterval)
+    plotter = Plotter(host=host, port = port,waittime = waittime, connid = connid,xlim_mins = xlim, log = log, logInterval = logInterval)
     mfcclient = MFCclient(1, host,port)
     df  = mfcclient.pollAll()
     plotter.firstplot(df)
