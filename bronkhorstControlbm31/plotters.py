@@ -213,7 +213,7 @@ def plotValvesBar(df, ax):
 
 
 class Plotter():
-    def __init__(self,host=HOST, port = PORT,waittime = 0.1, connid = f'{socket.gethostname()}allPlot',xlim = 60, 
+    def __init__(self,host=HOST, port = PORT,waittime = 0.01, connid = f'{socket.gethostname()}allPlot',xlim = 60, 
                  log = True, logInterval = 20):
         self.host = host
         self.port = port
@@ -231,10 +231,6 @@ class Plotter():
         
         self.logfile = getLogFile(self.host,self.port)
         self.tlog = 0
-
-        axes = plt.axes([0.001, 0.0001, 0.08, 0.05])
-        axes.axis('off')
-
 
         self.fig.show()
 
@@ -260,12 +256,13 @@ class Plotter():
         self.ax[0,0].set_ylabel('MFC/BPR measure')
         self.ax[1,0].set_ylabel('valve output (%)')
         self.ax[1,1].set_ylabel('MFC/BPR setpoint')
+        self.ax[0,1].set_ylabel('MFC/BPR measure')
         
         plt.subplots_adjust(top = 0.95, bottom = 0.07, right = 0.99, left = 0.1, 
             hspace = 0.2, wspace = 0.2)
         self.ax[0,0].legend()
         self.ax[1,0].legend()
-        plt.pause(0.01)
+        plt.pause(self.waittime)
 
     def updatePlot(self,df:pd.DataFrame):
 
@@ -319,7 +316,7 @@ class Plotter():
         dt = datetime.fromtimestamp(self.timelist[-1])
         dtstring = f'{dt.year:04d}/{dt.month:02d}/{dt.day:02d} {dt.hour:02d}:{dt.minute:02d}:{dt.second:02d}'
         self.ax[0,0].set_title(f'measure, tscale: {self.xlim} minutes. Updated: {dtstring}')
-        plt.pause(0.01)
+        plt.pause(self.waittime)
               
 
 
