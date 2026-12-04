@@ -40,6 +40,14 @@ class Ui_MainWindow(QtWidgets.QMainWindow):
         self.centralwidget = QtWidgets.QWidget()
         self.centralwidget.setObjectName("centralwidget")
         self.errorwindow = ErrorWindow()
+        self.menu = QtWidgets.QMenuBar(self)
+        self.openErrorWindow = QtGui.QAction(self)
+        self.menuoptions = self.menu.addMenu('Options')
+        self.menuoptions.setObjectName('self.menuoptions')
+        self.menuoptions.addAction(self.openErrorWindow)
+        self.openErrorWindow.setText('open error log')
+        self.openErrorWindow.triggered.connect(self.errorwindow.show)
+        self.setMenuBar(self.menu)
         self.retries = 3
         curpath = os.path.dirname(os.path.realpath(__file__))
         iconfile = f'{curpath}/images/drawing.ico'
