@@ -33,7 +33,7 @@ class Client_qt(QObject):
 
         self.reconnect_timer = QTimer(self)
         self.reconnect_timer.setSingleShot(True)
-        self.reconnect_timer.setInterval(2000)
+        self.reconnect_timer.setInterval(3000)
         self.reconnect_timer.timeout.connect(self._connect)
 
         self.replytimer = QTimer(self)

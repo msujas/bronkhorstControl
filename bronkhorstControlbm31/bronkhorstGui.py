@@ -398,14 +398,14 @@ class Ui_MainWindow(QtWidgets.QMainWindow):
         if pollstr.startswith('Error'):
             print(pollstr)
             self.errorwindow.append_show(pollstr)
-            self.stopConnect()
-            self.disableWidgets()
             if self.retries > 0:
                 print('retrying connection')
                 print(f'retries: {self.retries}')
                 QtCore.QThread.msleep(3000)
-                self.connectLoop()
                 self.retries -= 1
+            else:
+                self.stopConnect()
+                self.disableWidgets()
             return
 
         try:
@@ -433,6 +433,7 @@ class Ui_MainWindow(QtWidgets.QMainWindow):
             self.stopConnect()
             self.disableWidgets()
             self.errorwindow.append_show(e)
+        self.retries = 3
         self.firstconnect = False
 
     def connectQt(self):
@@ -457,23 +458,19 @@ class Ui_MainWindow(QtWidgets.QMainWindow):
 
     def processQStatusChange(self,message:str):
         if message.lower().startswith('error'):
-            #print(message)
+            print(message)
+            self.errorwindow.append_show(message)
             print('stopping')
-            self.stopConnect()
-            self.disableWidgets()
             logger.error(message)
-            logger.info('client disconnected')
-            
             if self.retries > 0:
-                print('retrying connect')
-                print(f'retries: {self.retries}')
-                QtCore.QThread.msleep(3000)
-                self.connectLoop()
-                self.retries -= 1
+                self.retries -=1
             else:
-                self.errorwindow.append_show(f'{message}. {self.host}:{self.port}.\nCheck server is open and host and port match')
+                self.stopConnect()
+                self.disableWidgets()
         else:
             logger.info(message)
+        if 'Connected' in message:
+            self.retries = 3
             
 
     
