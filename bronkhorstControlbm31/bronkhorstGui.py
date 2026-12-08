@@ -373,7 +373,6 @@ class Ui_MainWindow(QtWidgets.QMainWindow):
         
         if self.plot and self.running:
             try:
-                #self.plotter.plotAllSingle(df)
                 if self.firstplot:
                     self.plotter.firstplot(df)
                     self.firstplot = False
@@ -403,8 +402,6 @@ class Ui_MainWindow(QtWidgets.QMainWindow):
                 self.errortimer = time.time() - self.tgood
                 print('retrying connection')
                 print(f'retry time remaining: {ERROR_TIMER - self.errortimer} s')
-                #QtCore.QThread.msleep(3000)
-                #self.retries -= 1
             else:
                 self.stopConnect()
                 self.disableWidgets()
@@ -804,8 +801,6 @@ class Ui_MainWindow(QtWidgets.QMainWindow):
             self.controlBoxes[i].setEnabled(False)
             self.controlBoxes[i].setMaximumWidth(self.spinboxsizex)
             self.controlBoxes[i].setMinimumHeight(self.yspacing)
-            #for mode in self.controlModeDct:
-            #    self.controlBoxes[i].addItem(mode)
             self.controlBoxes[i].addItem("0;Bus/RS232")
             self.controlBoxes[i].addItem("1;Analog input")
             self.controlBoxes[i].addItem("2;FB/RS232 slave")
