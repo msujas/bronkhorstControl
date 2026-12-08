@@ -21,6 +21,8 @@ if platform.system() == 'Windows':
 	myappid = '_mfcgui' 
 	ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID(myappid)
 
+INIT_RETRIES = 5
+ERROR_TIMER = 10
 
 homedir = pathlib.Path.home()
 
@@ -48,7 +50,9 @@ class Ui_MainWindow(QtWidgets.QMainWindow):
         self.openErrorWindow.setText('open error log')
         self.openErrorWindow.triggered.connect(self.errorwindow.show)
         self.setMenuBar(self.menu)
-        self.retries = 3
+        self.retries = INIT_RETRIES
+        self.tgood = 0
+        self.errortimer = 0
         curpath = os.path.dirname(os.path.realpath(__file__))
         iconfile = f'{curpath}/images/drawing.ico'
         icon = QtGui.QIcon(iconfile)
@@ -81,9 +85,8 @@ class Ui_MainWindow(QtWidgets.QMainWindow):
         self.portInput.setValue(PORT)
         self.bottomLayout.addWidget(self.portInput,0,2)
         self.formatLayouts()
-        self.centralwidget.setLayout(self.outerLayout)
+        self.centralwidget.setLayout(self.outerLayout)       
 
-        #self.resize(800, int(1.15*(self.group.height()+self.group2.height())))
         
         self.setCentralWidget(self.centralwidget)
         QtCore.QMetaObject.connectSlotsByName(self)
@@ -380,8 +383,6 @@ class Ui_MainWindow(QtWidgets.QMainWindow):
                 self.errorwindow.append_show('plot error. Connection may have been lost to an MFC port')
                 raise e
 
-        if self.firstconnect: 
-            self.retries = 3
         self.firstconnect = False
 
     def setMFCwidgets(self, enabled, df:pd.DataFrame):
@@ -393,16 +394,17 @@ class Ui_MainWindow(QtWidgets.QMainWindow):
             self.enabledMFCs.append(i)
             self.slopeBoxes[i].setEnabled(enabled)
 
+
     def updateQ(self, pollstr:str):
-        #print(pollstr)
         if pollstr.startswith('Error'):
             print(pollstr)
             self.errorwindow.append_show(pollstr)
-            if self.retries > 0:
+            if self.errortimer < ERROR_TIMER:
+                self.errortimer = time.time() - self.tgood
                 print('retrying connection')
-                print(f'retries: {self.retries}')
-                QtCore.QThread.msleep(3000)
-                self.retries -= 1
+                print(f'retry time remaining: {ERROR_TIMER - self.errortimer} s')
+                #QtCore.QThread.msleep(3000)
+                #self.retries -= 1
             else:
                 self.stopConnect()
                 self.disableWidgets()
@@ -433,7 +435,8 @@ class Ui_MainWindow(QtWidgets.QMainWindow):
             self.stopConnect()
             self.disableWidgets()
             self.errorwindow.append_show(e)
-        self.retries = 3
+        self.retries = INIT_RETRIES
+        self.tgood = time.time()
         self.firstconnect = False
 
     def connectQt(self):
@@ -470,7 +473,7 @@ class Ui_MainWindow(QtWidgets.QMainWindow):
         else:
             logger.info(message)
         if 'Connected' in message:
-            self.retries = 3
+            self.retries = INIT_RETRIES
             
 
     
